@@ -32,6 +32,10 @@ import {
   Mail,
   MessageSquare,
   Send,
+  Phone,
+  PhoneCall,
+  AlertTriangle,
+  Radio,
 } from 'lucide-react';
 import { ChatMessage } from '../types';
 
@@ -49,6 +53,10 @@ interface MessageFeedProps {
   onOpenVisionScanner?: () => void;
   onOpenTimeModal?: () => void;
   onOpenLocationModal?: () => void;
+  onOpenEmergencyCall?: (
+    mode?: 'incoming' | 'active' | 'settings',
+    options?: { anomalyType?: any; details?: string }
+  ) => void;
   onOpenAutomationHub?: (
     tab?: 'gmail' | 'whatsapp' | 'broadcast',
     options?: {
@@ -82,6 +90,7 @@ export const MessageFeed: React.FC<MessageFeedProps> = ({
   onOpenVisionScanner,
   onOpenTimeModal,
   onOpenLocationModal,
+  onOpenEmergencyCall,
   onOpenAutomationHub,
   effectiveAccentColor = '#06b6d4',
 }) => {
@@ -711,6 +720,51 @@ export const MessageFeed: React.FC<MessageFeedProps> = ({
                     </div>
                   )}
 
+                  {/* Emergency Voice Calling & Anomaly Sentinel Action Card */}
+                  {msg.actionCard && (msg.actionCard.category === 'emergency' || msg.actionCard.type === 'emergency_call') && (
+                    <div className="mt-3 p-3.5 rounded-lg bg-red-950/40 border border-red-500/70 shadow-[0_0_25px_rgba(239,68,68,0.25)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-lg bg-red-900/60 border border-red-500/80 flex items-center justify-center shrink-0 shadow-lg">
+                          <PhoneCall className="w-5 h-5 text-red-300 animate-bounce" />
+                        </div>
+                        <div>
+                          <div className="text-xs font-semibold text-red-200 hud-font tracking-wide flex items-center gap-1.5">
+                            {msg.actionCard.title}
+                            <span className="text-[9px] px-1.5 py-0.2 rounded bg-red-900/60 text-red-300 border border-red-500/50 font-mono font-bold animate-pulse">
+                              PRIORITY SENTINEL
+                            </span>
+                          </div>
+                          <div className="text-[11px] mono-font text-slate-300 mt-0.5">
+                            {msg.actionCard.description || 'Direct emergency voice uplink & acoustic debrief channel for Sir Tharun.'}
+                          </div>
+                          {msg.actionCard.emergencyCallDetails && (
+                            <div className="text-[11px] font-mono text-amber-300 mt-1 flex items-center gap-2">
+                              <span>Target: <strong>{msg.actionCard.emergencyCallDetails.contactName} ({msg.actionCard.emergencyCallDetails.phoneNumber})</strong></span>
+                              <span>•</span>
+                              <span className="text-red-400 font-bold">{msg.actionCard.emergencyCallDetails.anomalyType}</span>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (onOpenEmergencyCall) {
+                            onOpenEmergencyCall('incoming', {
+                              anomalyType: msg.actionCard?.emergencyCallDetails?.anomalyType,
+                              details: msg.actionCard?.emergencyCallDetails?.message || msg.actionCard?.description,
+                            });
+                          }
+                        }}
+                        className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white font-bold text-xs tracking-wider hud-font shadow-[0_0_20px_rgba(239,68,68,0.5)] transition-all shrink-0 cursor-pointer active:scale-95"
+                      >
+                        <Phone className="w-4 h-4 fill-white animate-pulse" />
+                        <span>ANSWER / OPEN VOICE UPLINK</span>
+                      </button>
+                    </div>
+                  )}
+
                   {/* Direct Website / Video / Music Navigation Action Card */}
                   {msg.actionCard &&
                     msg.actionCard.category !== 'system' &&
@@ -719,6 +773,7 @@ export const MessageFeed: React.FC<MessageFeedProps> = ({
                     msg.actionCard.category !== 'location' &&
                     msg.actionCard.category !== 'gmail' &&
                     msg.actionCard.category !== 'whatsapp' &&
+                    msg.actionCard.category !== 'emergency' &&
                     msg.actionCard.url && (
                     <div className="mt-3 p-3 rounded-lg bg-slate-950/80 border border-cyan-500/50 shadow-[0_0_15px_rgba(6,182,212,0.15)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div className="flex items-center gap-2.5">

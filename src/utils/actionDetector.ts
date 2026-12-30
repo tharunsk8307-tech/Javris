@@ -18,12 +18,15 @@ export interface ParsedWebAction {
     | 'tactical_time'
     | 'tactical_location'
     | 'gmail_automation'
-    | 'whatsapp_automation';
+    | 'whatsapp_automation'
+    | 'emergency_call'
+    | 'navigate_page';
   url?: string;
   title: string;
-  category: 'video' | 'music' | 'website' | 'search' | 'system' | 'camera_3d' | 'time' | 'location' | 'gmail' | 'whatsapp';
+  category: 'video' | 'music' | 'website' | 'search' | 'system' | 'camera_3d' | 'time' | 'location' | 'gmail' | 'whatsapp' | 'emergency' | 'module';
   query?: string;
   embedUrl?: string;
+  targetPage?: 'automation' | 'vision' | 'coding' | 'knowledge';
   systemAction?: 'shutdown' | 'restart' | 'sleep' | 'battery' | 'fullscreen' | 'wakelock';
   osCommands?: {
     windows: string;
@@ -41,6 +44,12 @@ export interface ParsedWebAction {
     phone?: string;
     message?: string;
     directUrl?: string;
+  };
+  emergencyCallDetails?: {
+    phoneNumber: string;
+    contactName: string;
+    anomalyType: string;
+    message: string;
   };
 }
 
@@ -96,7 +105,7 @@ export function detectWebAction(
   providedShortcuts?: VoiceShortcut[]
 ): ParsedWebAction | null {
   const text = rawText.trim();
-  const lower = text.toLowerCase().replace(/^(?:jarvis|friday|charon|vanguard|zephyr)[,.]?\s*/i, '');
+  const lower = text.toLowerCase().replace(/^(?:jarvis|friday|charon|dhoni|vanguard|zephyr)[,.]?\s*/i, '');
 
   // 0. Check User's Custom Voice Shortcuts with Highest Priority
   const activeShortcuts = (providedShortcuts || getStoredVoiceShortcuts()).filter((s) => s.isEnabled);
@@ -143,6 +152,41 @@ export function detectWebAction(
         };
       }
     }
+  }
+
+  // 00. EMERGENCY VOICE CALL & ANOMALY SENTINEL DIRECTIVES
+  // "call me", "call tharun", "emergency call", "sos", "call my phone", "alert my phone", "voice call"
+  if (
+    lower.includes('call me') ||
+    lower.includes('call tharun') ||
+    lower.includes('emergency call') ||
+    lower.includes('call my phone') ||
+    lower.includes('alert my phone') ||
+    lower.includes('voice call') ||
+    lower.includes('dial my number') ||
+    lower.includes('dial phone') ||
+    lower.includes('initiate emergency call') ||
+    lower.includes('call sir tharun') ||
+    lower.includes('how can jarvis call me') ||
+    lower.includes('jarvis call me') ||
+    lower.includes('emergency uplink') ||
+    lower.includes('sentinel call') ||
+    lower === 'sos' ||
+    lower === 'emergency' ||
+    lower === 'call'
+  ) {
+    return {
+      type: 'emergency_call',
+      title: 'J.A.R.V.I.S. Tactical Emergency Voice Uplink',
+      category: 'emergency',
+      description: 'Initiating immediate emergency voice channel and diagnostic debrief for Sir Tharun.',
+      emergencyCallDetails: {
+        phoneNumber: '+919876543210',
+        contactName: 'Sir Tharun',
+        anomalyType: 'VOICE_DIRECTIVE',
+        message: 'Sir Tharun initiated priority emergency voice uplink via command interface.',
+      },
+    };
   }
 
   // A. Tactical Time, Clock, Chronometer, Date queries
@@ -469,6 +513,118 @@ export function detectWebAction(
       category: 'system',
       systemAction: 'wakelock',
       description: 'Prevents your laptop screen from dimming or falling asleep.',
+    };
+  }
+
+  // 1b. Desktop Capabilities Routing (Screenshot/Screen AI, App Launcher/Files/Input/Wi-Fi/Bluetooth/CPU, Voice Coding/Error Detection)
+  if (
+    lower.includes('screenshot') ||
+    lower.includes('screen capture') ||
+    lower.includes('capture screen') ||
+    lower.includes('screen understanding') ||
+    lower.includes('analyze screen') ||
+    lower.includes('understand screen') ||
+    lower.includes('read screen')
+  ) {
+    return {
+      type: 'navigate_page',
+      targetPage: 'vision',
+      title: 'Vision & Screen Understanding Studio',
+      category: 'module',
+      description: 'Opening Screen Capture & AI Screen Understanding telemetry.',
+    };
+  }
+
+  if (
+    lower.includes('voice coding') ||
+    lower.includes('voice-controlled coding') ||
+    lower.includes('write code by voice') ||
+    lower.includes('automatic error detection') ||
+    lower.includes('detect errors') ||
+    lower.includes('scan for bugs') ||
+    lower.includes('open coding') ||
+    lower.includes('coding assistant') ||
+    lower.includes('explain code') ||
+    lower.includes('code review') ||
+    lower.includes('unit test') ||
+    lower.includes('project structure') ||
+    lower.includes('github assistant') ||
+    lower.includes('github repo') ||
+    lower.includes('terminal command') ||
+    lower.includes('sql query') ||
+    lower.includes('api test') ||
+    lower.includes('website generator') ||
+    lower.includes('generate website') ||
+    lower.includes('ai application generator') ||
+    lower.includes('ai app generator')
+  ) {
+    return {
+      type: 'navigate_page',
+      targetPage: 'coding',
+      title: 'J.A.R.V.I.S. AI Coding & Engineering Studio',
+      category: 'module',
+      description: 'Opening Polyglot Code Studio, Project & Website Builders, GitHub/Terminal, SQL, and API Testing.',
+    };
+  }
+
+  if (
+    lower.includes('wifi') ||
+    lower.includes('wi-fi') ||
+    lower.includes('bluetooth') ||
+    lower.includes('cpu monitor') ||
+    lower.includes('windows monitor') ||
+    lower.includes('system monitor') ||
+    lower.includes('file manager') ||
+    lower.includes('folder management') ||
+    lower.includes('app launcher') ||
+    lower.includes('launch app') ||
+    lower.includes('close app') ||
+    lower.includes('mouse automation') ||
+    lower.includes('keyboard automation') ||
+    lower.includes('pyautogui') ||
+    lower.includes('open automation')
+  ) {
+    return {
+      type: 'navigate_page',
+      targetPage: 'automation',
+      title: 'Windows OS & Hardware Automation Deck',
+      category: 'module',
+      description: 'Opening Apps, File Manager, Input Automation, CPU/Battery, and Wi-Fi/Bluetooth controls.',
+    };
+  }
+
+  if (
+    lower.includes('personal tutor') ||
+    lower.includes('math solver') ||
+    lower.includes('mathematical problem') ||
+    lower.includes('quiz generator') ||
+    lower.includes('generate quiz') ||
+    lower.includes('exam prep') ||
+    lower.includes('learning roadmap') ||
+    lower.includes('coding lesson') ||
+    lower.includes('pdf reader') ||
+    lower.includes('docx reader') ||
+    lower.includes('youtube summary') ||
+    lower.includes('youtube lecture') ||
+    lower.includes('generate notes') ||
+    lower.includes('research paper') ||
+    lower.includes('meeting transcript') ||
+    lower.includes('meeting summary') ||
+    lower.includes('action items') ||
+    lower.includes('document generation') ||
+    lower.includes('excel analysis') ||
+    lower.includes('excel data') ||
+    lower.includes('powerpoint') ||
+    lower.includes('file search') ||
+    lower.includes('smart notification') ||
+    lower.includes('productivity report')
+  ) {
+    return {
+      type: 'navigate_page',
+      targetPage: 'knowledge',
+      title: 'Knowledge, Learning & Office Productivity Suite',
+      category: 'module',
+      description: 'Opening Personal Tutor, PDF/DOCX/YouTube Reader, Meetings, Smart Notifications & Office Suite.',
     };
   }
 

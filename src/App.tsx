@@ -17,6 +17,8 @@ import { TacticalTimeModal } from './components/TacticalTimeModal';
 import { TacticalLocationModal } from './components/TacticalLocationModal';
 import { AutomationHubModal } from './components/AutomationHubModal';
 import { CustomerSystemGuideModal } from './components/CustomerSystemGuideModal';
+import { EmergencyVoiceCallModal } from './components/EmergencyVoiceCallModal';
+import { EmergencyCallIncident, getStoredSentinelSettings } from './services/emergencyCallService';
 import {
   TacticalTimeData,
   TacticalLocationData,
@@ -26,7 +28,30 @@ import {
   formatCoordinates,
 } from './utils/tacticalTimeLocation';
 import { AuthProvider, useAuth } from './context/AuthContext';
-import { ChatMessage, ModelSpeedChoice, VoicePreset, JARVIS_VOICE_PRESETS, VoiceShortcut, DEFAULT_VOICE_SHORTCUTS } from './types';
+import {
+  ChatMessage,
+  ModelSpeedChoice,
+  VoicePreset,
+  JARVIS_VOICE_PRESETS,
+  VoiceShortcut,
+  DEFAULT_VOICE_SHORTCUTS,
+  JarvisPage,
+  JARVIS_PAGES,
+} from './types';
+import { JarvisNavRail } from './components/navigation/JarvisNavRail';
+import { DashboardPage } from './components/pages/DashboardPage';
+import { VoiceAssistantPage } from './components/pages/VoiceAssistantPage';
+import { ChatPage } from './components/pages/ChatPage';
+import { AutomationPage } from './components/pages/AutomationPage';
+import { VisionPage } from './components/pages/VisionPage';
+import { CodingAssistantPage } from './components/pages/CodingAssistantPage';
+import { SmartHomePage } from './components/pages/SmartHomePage';
+import { KnowledgeResearchPage } from './components/pages/KnowledgeResearchPage';
+import { SecurityMonitoringPage } from './components/pages/SecurityMonitoringPage';
+import { MultiAgentPage } from './components/pages/MultiAgentPage';
+import { MemoryPage } from './components/pages/MemoryPage';
+import { SettingsPage } from './components/pages/SettingsPage';
+import { AuthPage } from './components/pages/AuthPage';
 import { playPcmBase64, stopCurrentAudio, playBrowserTtsFallback } from './utils/audioPlayer';
 import { detectWebAction } from './utils/actionDetector';
 import { THEME_CONFIGS, applyHudCssVariables } from './utils/themeStyles';
@@ -152,6 +177,38 @@ function JarvisMainApp() {
   const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
   const [isSystemGuideOpen, setIsSystemGuideOpen] = useState(false);
   const [mobileTab, setMobileTab] = useState<'core' | 'chat'>('core');
+
+  // JARVIS 2.0 Core Active Page Routing
+  const [activePage, setActivePage] = useState<JarvisPage>('dashboard');
+
+  // Hotkey navigation listener for instant Iron Man module switching
+  useEffect(() => {
+    const handleGlobalHotkeys = (e: KeyboardEvent) => {
+      const targetTag = (e.target as HTMLElement)?.tagName?.toLowerCase();
+      if (targetTag === 'input' || targetTag === 'textarea' || (e.target as HTMLElement)?.isContentEditable) {
+        return;
+      }
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+      const key = e.key.toLowerCase();
+      if (key === '1') setActivePage('dashboard');
+      else if (key === '2') setActivePage('voice');
+      else if (key === '3') setActivePage('chat');
+      else if (key === '4') setActivePage('automation');
+      else if (key === '5') setActivePage('vision');
+      else if (key === '6') setActivePage('coding');
+      else if (key === '7') setActivePage('smarthome');
+      else if (key === '8') setActivePage('knowledge');
+      else if (key === '9') setActivePage('security');
+      else if (key === '0') setActivePage('multiagent');
+      else if (key === 'm') setActivePage('memory');
+      else if (key === 's') setActivePage('settings');
+      else if (key === 'a') setActivePage('auth');
+    };
+
+    window.addEventListener('keydown', handleGlobalHotkeys);
+    return () => window.removeEventListener('keydown', handleGlobalHotkeys);
+  }, []);
 
   // Communications & Automation Hub State (Gmail & WhatsApp)
   const [isAutomationHubOpen, setIsAutomationHubOpen] = useState(false);
@@ -349,6 +406,34 @@ function JarvisMainApp() {
       formattedAddress: `Manual Lat ${lat.toFixed(4)}, Lon ${lon.toFixed(4)}`,
     });
   };
+
+  // Emergency Voice Call & Anomaly Sentinel State
+  const [isEmergencyCallOpen, setIsEmergencyCallOpen] = useState(false);
+  const [emergencyCallMode, setEmergencyCallMode] = useState<'incoming' | 'active' | 'settings' | 'history'>('incoming');
+  const [emergencyAnomalyType, setEmergencyAnomalyType] = useState<EmergencyCallIncident['anomalyType']>('CRITICAL_POWER_DEFICIT');
+  const [emergencySeverity, setEmergencySeverity] = useState<EmergencyCallIncident['severity']>('ALPHA_CRITICAL');
+  const [emergencyAnomalyDetails, setEmergencyAnomalyDetails] = useState<string>(
+    'Arc Reactor Power fell below nominal threshold (90%). Immediate tactical intervention advised.'
+  );
+  const lastSentinelAlertTimeRef = useRef<number>(0);
+
+  const handleOpenEmergencyCall = useCallback(
+    (
+      mode: 'incoming' | 'active' | 'settings' | 'history' = 'incoming',
+      options?: {
+        anomalyType?: EmergencyCallIncident['anomalyType'];
+        severity?: EmergencyCallIncident['severity'];
+        details?: string;
+      }
+    ) => {
+      setEmergencyCallMode(mode);
+      if (options?.anomalyType) setEmergencyAnomalyType(options.anomalyType);
+      if (options?.severity) setEmergencySeverity(options.severity);
+      if (options?.details) setEmergencyAnomalyDetails(options.details);
+      setIsEmergencyCallOpen(true);
+    },
+    []
+  );
 
   // Auth Modal State
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
@@ -636,6 +721,22 @@ function JarvisMainApp() {
     return () => clearInterval(timer);
   }, []);
 
+  // Autonomous Sentinel Watcher: automatically initiates emergency voice call to Sir Tharun on critical deficit
+  useEffect(() => {
+    if (reactorPower < 90) {
+      const cfg = getStoredSentinelSettings();
+      const now = Date.now();
+      if (cfg.autoCallOnPowerDeficit && now - lastSentinelAlertTimeRef.current > 45000 && !isEmergencyCallOpen) {
+        lastSentinelAlertTimeRef.current = now;
+        handleOpenEmergencyCall('incoming', {
+          anomalyType: 'CRITICAL_POWER_DEFICIT',
+          severity: 'ALPHA_CRITICAL',
+          details: `Arc Reactor Core power output dropped to ${reactorPower.toFixed(1)}%. Autonomous Sentinel protocol initiating priority voice call uplink.`,
+        });
+      }
+    }
+  }, [reactorPower, isEmergencyCallOpen, handleOpenEmergencyCall]);
+
   // Initialize Speech Recognition
   useEffect(() => {
     const SpeechRecognition =
@@ -922,6 +1023,12 @@ function JarvisMainApp() {
           waPhone: detectedAction.whatsappDetails?.phone,
           waText: detectedAction.whatsappDetails?.message,
         });
+      } else if (detectedAction.type === 'emergency_call') {
+        handleOpenEmergencyCall('incoming', {
+          anomalyType: (detectedAction.emergencyCallDetails?.anomalyType as any) || 'VOICE_DIRECTIVE',
+          severity: 'ALPHA_CRITICAL',
+          details: detectedAction.emergencyCallDetails?.message || 'Emergency voice uplink requested directly by Sir Tharun.',
+        });
       } else if (detectedAction.type === 'open_camera_3d') {
         const isPermissionIssue =
           lowerText.includes('permission') ||
@@ -936,6 +1043,8 @@ function JarvisMainApp() {
           setIsVisionScannerOpen(true);
         }
         setLeftPanelMode('camera');
+      } else if (detectedAction.type === 'navigate_page' && detectedAction.targetPage) {
+        setActivePage(detectedAction.targetPage);
       } else if (detectedAction.url) {
         setTimeout(() => {
           handleDirectNavigate(detectedAction.url!);
@@ -1043,6 +1152,10 @@ ${customInstruction}
         if (!botReply.toLowerCase().includes('whatsapp')) {
           botReply = `${botReply}\n\n💬 **WhatsApp Automation Relay Initialized**: Universal dispatch matrix engaged. Fast macros, location telemetry pings, and direct messaging links are ready.`;
         }
+      } else if (detectedAction && (detectedAction.type === 'emergency_call' || detectedAction.category === 'emergency')) {
+        if (!botReply.toLowerCase().includes('sentinel') && !botReply.toLowerCase().includes('emergency')) {
+          botReply = `${botReply}\n\n🚨 **J.A.R.V.I.S. Emergency Voice Uplink Engaged**: Sentinel protocol is dialing Sir Tharun's priority line. Audio debrief matrix and diagnostic channels are established.`;
+        }
       }
 
       const durationSeconds = Number(((performance.now() - requestStartTime) / 1000).toFixed(2));
@@ -1075,6 +1188,8 @@ ${customInstruction}
         fallbackText = `Google Workspace Gmail automation is online, ${userProfile?.preferredCallsign || 'Sir Tharun'}. Your communications console has been opened to review inboxes, auto-draft replies, and dispatch secure emails.`;
       } else if (detectedAction?.type === 'whatsapp_automation') {
         fallbackText = `WhatsApp automation matrix initialized, ${userProfile?.preferredCallsign || 'Sir Tharun'}. Prepared universal dispatch controls and rapid messaging macros on your HUD.`;
+      } else if (detectedAction?.type === 'emergency_call' || detectedAction?.category === 'emergency') {
+        fallbackText = `Emergency voice uplink active, ${userProfile?.preferredCallsign || 'Sir Tharun'}. Sentinel defense protocol is engaged and audio debrief channels are open on your console.`;
       } else if (detectedAction && detectedAction.url) {
         fallbackText = `Right away, ${userProfile?.preferredCallsign || 'Sir'}. Opening ${detectedAction.title} directly: [${detectedAction.title}](${detectedAction.url})`;
       }
@@ -1140,6 +1255,7 @@ ${customInstruction}
           onCycleReactorPower={handleSetSimulatedReactorPower}
           onOpenVisionScanner={() => setIsVisionScannerOpen(true)}
           onOpenAutomationHub={handleOpenAutomationHub}
+          onOpenEmergencyCall={handleOpenEmergencyCall}
           effectiveAccentColor={effectiveAccentHex}
           customAccentColor={customAccentColor}
           timeData={timeData}
@@ -1156,15 +1272,12 @@ ${customInstruction}
           onLanguageChange={setSelectedLanguage}
           onSelectVoice={(v) => {
             setSelectedVoice(v);
-            handlePlaySpeech(
-              {
-                id: 'switch-' + Date.now(),
-                role: 'model',
-                content: v.greeting,
-                timestamp: Date.now(),
-              },
-              v
-            );
+            handlePlaySpeech({
+              id: 'switch-' + Date.now(),
+              role: 'model',
+              content: v.greeting,
+              timestamp: Date.now(),
+            });
           }}
           onTestVoice={handleTestVocalPhrase}
           isSpeaking={isSpeaking}
@@ -1196,40 +1309,163 @@ ${customInstruction}
         )}
       </header>
 
-      {/* Main Operational Workspace: Left Column is Fixture, Right Column has Scroll-Attached Input Field */}
-      <main className="flex-1 flex flex-col md:flex-row overflow-hidden max-w-7xl w-full mx-auto min-h-0">
-        {/* Mobile View Switcher (< md only): Thumb-Friendly Switch between AI Voice Core and Chat Feed */}
-        <div className="md:hidden flex items-center justify-between px-3 py-1.5 bg-slate-900/90 border-b border-cyan-950/80 shrink-0 w-full">
-          <div className="flex items-center gap-1.5 p-0.5 rounded-lg bg-slate-950 border border-slate-800 text-xs font-mono w-full">
-            <button
-              type="button"
-              onClick={() => setMobileTab('core')}
-              className={`flex-1 py-1.5 px-3 rounded-md flex items-center justify-center gap-1.5 transition-all font-semibold ${
-                mobileTab === 'core'
-                  ? 'bg-cyan-500 text-slate-950 shadow-[0_0_10px_rgba(6,182,212,0.4)]'
-                  : 'text-slate-400 hover:text-cyan-300'
-              }`}
-            >
-              <Radio className="w-3.5 h-3.5" />
-              <span>AI VOICE CORE</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setMobileTab('chat')}
-              className={`flex-1 py-1.5 px-3 rounded-md flex items-center justify-center gap-1.5 transition-all font-semibold ${
-                mobileTab === 'chat'
-                  ? 'bg-cyan-500 text-slate-950 shadow-[0_0_10px_rgba(6,182,212,0.4)]'
-                  : 'text-slate-400 hover:text-cyan-300'
-              }`}
-            >
-              <Bot className="w-3.5 h-3.5" />
-              <span>CHAT FEED ({messages.length})</span>
-            </button>
-          </div>
-        </div>
+      {/* JARVIS 2.0 Unified Workspace: Navigation Rail + Modular 13-Page Engine */}
+      <div className="flex-1 flex flex-col md:flex-row overflow-hidden w-full min-h-0 relative">
+        {/* Iron Man Tactical Navigation Rail */}
+        <JarvisNavRail
+          activePage={activePage}
+          onSelectPage={setActivePage}
+          effectiveAccentColor={effectiveAccentHex}
+          reactorPower={reactorPower}
+        />
 
-        {/* Left Column: AI Voice Core & Vision HUD (Permanent Fixture on Tablet & Desktop) */}
-        <aside className={`w-full md:w-5/12 lg:w-5/12 xl:w-4/12 ${mobileTab === 'core' ? 'flex' : 'hidden md:flex'} flex-col items-center justify-between border-b md:border-b-0 md:border-r border-slate-800/80 p-2 sm:p-3 md:p-4 lg:p-5 bg-gradient-to-b from-slate-950/50 to-slate-900/30 shrink-0 h-full overflow-y-auto no-scrollbar`}>
+        {/* Dynamic Page Switcher: Dedicated Page Views for Modules 1-13 */}
+        {activePage === 'dashboard' ? (
+          <DashboardPage
+            reactorPower={reactorPower}
+            coreTemp={coreTemp}
+            selectedVoice={selectedVoice}
+            effectiveAccentColor={effectiveAccentHex}
+            isListening={isListening}
+            isSpeaking={isSpeaking}
+            isThinking={isThinking}
+            audioLevel={audioLevel}
+            isAudioMuted={isAudioMuted}
+            simulatedHighLoad={simulatedHighLoad}
+            timeData={timeData}
+            locationData={locationData}
+            onToggleListen={handleToggleListen}
+            onToggleMute={() => setIsAudioMuted(!isAudioMuted)}
+            onCycleReactorPower={handleSetSimulatedReactorPower}
+            onToggleHighLoad={() => setSimulatedHighLoad(!simulatedHighLoad)}
+            onNavigatePage={setActivePage}
+            onOpenEmergencyCall={() => handleOpenEmergencyCall('active')}
+            onSendDirective={(t) => handleSendMessage(t)}
+          />
+        ) : activePage === 'voice' ? (
+          <VoiceAssistantPage
+            selectedVoice={selectedVoice}
+            onSelectVoice={(v) => {
+              setSelectedVoice(v);
+              handlePlaySpeech({
+                id: 'switch-' + Date.now(),
+                role: 'model',
+                content: v.greeting,
+                timestamp: Date.now(),
+              });
+            }}
+            speechRate={speechRate}
+            onSpeechRateChange={handleSpeechRateChange}
+            autoSpeak={autoSpeak}
+            onToggleAutoSpeak={() => setAutoSpeak(!autoSpeak)}
+            isAudioMuted={isAudioMuted}
+            onToggleMute={() => setIsAudioMuted(!isAudioMuted)}
+            isListening={isListening}
+            onToggleListen={handleToggleListen}
+            audioLevel={audioLevel}
+            effectiveAccentColor={effectiveAccentHex}
+            onOpenEmergencyCall={() => handleOpenEmergencyCall('active')}
+            onTestVoice={handleTestVocalPhrase}
+          />
+        ) : activePage === 'automation' ? (
+          <AutomationPage
+            effectiveAccentColor={effectiveAccentHex}
+            onSendDirective={(t) => handleSendMessage(t)}
+            onNavigatePage={setActivePage}
+          />
+        ) : activePage === 'vision' ? (
+          <VisionPage
+            effectiveAccentColor={effectiveAccentHex}
+            onSendDirective={(t) => handleSendMessage(t)}
+          />
+        ) : activePage === 'coding' ? (
+          <CodingAssistantPage
+            effectiveAccentColor={effectiveAccentHex}
+            onSendDirective={(t) => handleSendMessage(t)}
+          />
+        ) : activePage === 'smarthome' ? (
+          <SmartHomePage
+            effectiveAccentColor={effectiveAccentHex}
+            onSendDirective={(t) => handleSendMessage(t)}
+          />
+        ) : activePage === 'knowledge' ? (
+          <KnowledgeResearchPage
+            effectiveAccentColor={effectiveAccentHex}
+            onSendDirective={(t) => handleSendMessage(t)}
+          />
+        ) : activePage === 'security' ? (
+          <SecurityMonitoringPage
+            effectiveAccentColor={effectiveAccentHex}
+            onSendDirective={(t) => handleSendMessage(t)}
+            onEmergencyLockdown={() =>
+              handleOpenEmergencyCall('active', {
+                anomalyType: 'PERIMETER_BREACH',
+                details: 'Emergency facility lockdown protocol executed from Security Command.',
+              })
+            }
+          />
+        ) : activePage === 'multiagent' ? (
+          <MultiAgentPage
+            effectiveAccentColor={effectiveAccentHex}
+            onSendDirective={(t) => handleSendMessage(t)}
+          />
+        ) : activePage === 'memory' ? (
+          <MemoryPage
+            effectiveAccentColor={effectiveAccentHex}
+            onSendDirective={(t) => handleSendMessage(t)}
+          />
+        ) : activePage === 'settings' ? (
+          <SettingsPage
+            selectedVoice={selectedVoice}
+            onSelectVoice={setSelectedVoice}
+            modelChoice={modelChoice}
+            onSelectModelChoice={setModelChoice}
+            customAccentColor={customAccentColor}
+            onSetCustomAccentColor={handleSetCustomAccentColor}
+            effectiveAccentColor={effectiveAccentHex}
+            onOpenSystemGuide={() => setIsSystemGuideOpen(true)}
+            onOpenPermissionSolver={() => setIsCameraSolverOpen(true)}
+          />
+        ) : activePage === 'auth' ? (
+          <AuthPage
+            effectiveAccentColor={effectiveAccentHex}
+            onOpenAuthModal={handleOpenAuth}
+          />
+        ) : (
+          /* ActivePage === 'chat': Interactive Split-View Workspace */
+          <main className="flex-1 flex flex-col md:flex-row overflow-hidden w-full mx-auto min-h-0">
+            {/* Mobile View Switcher (< md only): Thumb-Friendly Switch between AI Voice Core and Chat Feed */}
+            <div className="md:hidden flex items-center justify-between px-3 py-1.5 bg-slate-900/90 border-b border-cyan-950/80 shrink-0 w-full">
+              <div className="flex items-center gap-1.5 p-0.5 rounded-lg bg-slate-950 border border-slate-800 text-xs font-mono w-full">
+                <button
+                  type="button"
+                  onClick={() => setMobileTab('core')}
+                  className={`flex-1 py-1.5 px-3 rounded-md flex items-center justify-center gap-1.5 transition-all font-semibold ${
+                    mobileTab === 'core'
+                      ? 'bg-cyan-500 text-slate-950 shadow-[0_0_10px_rgba(6,182,212,0.4)]'
+                      : 'text-slate-400 hover:text-cyan-300'
+                  }`}
+                >
+                  <Radio className="w-3.5 h-3.5" />
+                  <span>AI VOICE CORE</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMobileTab('chat')}
+                  className={`flex-1 py-1.5 px-3 rounded-md flex items-center justify-center gap-1.5 transition-all font-semibold ${
+                    mobileTab === 'chat'
+                      ? 'bg-cyan-500 text-slate-950 shadow-[0_0_10px_rgba(6,182,212,0.4)]'
+                      : 'text-slate-400 hover:text-cyan-300'
+                  }`}
+                >
+                  <Bot className="w-3.5 h-3.5" />
+                  <span>CHAT FEED ({messages.length})</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Left Column: AI Voice Core & Vision HUD (Permanent Fixture on Tablet & Desktop) */}
+            <aside className={`w-full md:w-5/12 lg:w-5/12 xl:w-4/12 ${mobileTab === 'core' ? 'flex' : 'hidden md:flex'} flex-col items-center justify-between border-b md:border-b-0 md:border-r border-slate-800/80 p-2 sm:p-3 md:p-4 lg:p-5 bg-gradient-to-b from-slate-950/50 to-slate-900/30 shrink-0 h-full overflow-y-auto no-scrollbar`}>
           {/* Persona Header & Mode Switcher */}
           <div className="w-full flex items-center justify-between text-xs mono-font text-slate-400 px-1 pb-2 border-b border-cyan-950/60">
             <div className="flex items-center gap-1.5 p-0.5 rounded-lg bg-slate-900 border border-slate-800">
@@ -1618,6 +1854,7 @@ ${customInstruction}
                 onOpenTimeModal={() => setIsTimeModalOpen(true)}
                 onOpenLocationModal={() => setIsLocationModalOpen(true)}
                 onOpenAutomationHub={handleOpenAutomationHub}
+                onOpenEmergencyCall={handleOpenEmergencyCall}
                 effectiveAccentColor={effectiveAccentHex}
               />
             )}
@@ -1665,6 +1902,8 @@ ${customInstruction}
           </div>
         </section>
       </main>
+    )}
+  </div>
 
       {/* Optical Camera, Face/Hand Recognition & 3D Hologram Modal */}
       <VisionScanModal
@@ -1761,7 +2000,21 @@ ${customInstruction}
           else if (mod === 'hardware') setIsLaptopControlOpen(true);
           else if (mod === 'time') setIsTimeModalOpen(true);
           else if (mod === 'voice') handleToggleListen();
+          else if (mod === 'call') handleOpenEmergencyCall('active');
         }}
+      />
+
+      {/* J.A.R.V.I.S. Autonomous Emergency Voice Calling & Anomaly Sentinel Modal */}
+      <EmergencyVoiceCallModal
+        isOpen={isEmergencyCallOpen}
+        onClose={() => setIsEmergencyCallOpen(false)}
+        initialMode={emergencyCallMode}
+        anomalyType={emergencyAnomalyType}
+        severity={emergencySeverity}
+        anomalyDetails={emergencyAnomalyDetails}
+        corePower={Math.round(reactorPower)}
+        coreTemp={coreTemp}
+        onRestoreReactorPower={handleSetSimulatedReactorPower}
       />
     </div>
   );

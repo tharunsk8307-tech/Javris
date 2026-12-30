@@ -21,6 +21,8 @@ import {
   Mail,
   MessageSquare,
   HelpCircle,
+  Phone,
+  PhoneCall,
 } from 'lucide-react';
 import { VoicePreset } from '../types';
 import { useAuth } from '../context/AuthContext';
@@ -34,6 +36,10 @@ export interface TacticalHudHeaderProps {
   onOpenLaptopControl?: () => void;
   onOpenVisionScanner?: () => void;
   onOpenAutomationHub?: (tab?: 'gmail' | 'whatsapp' | 'broadcast') => void;
+  onOpenEmergencyCall?: (
+    mode?: 'incoming' | 'active' | 'settings',
+    options?: { anomalyType?: any; details?: string }
+  ) => void;
   showDiagnostics?: boolean;
   onToggleDiagnostics?: () => void;
   onCycleReactorPower?: (power: number) => void;
@@ -54,6 +60,7 @@ export const TacticalHudHeader: React.FC<TacticalHudHeaderProps> = ({
   onOpenLaptopControl,
   onOpenVisionScanner,
   onOpenAutomationHub,
+  onOpenEmergencyCall,
   showDiagnostics,
   onToggleDiagnostics,
   onCycleReactorPower,
@@ -89,7 +96,7 @@ export const TacticalHudHeader: React.FC<TacticalHudHeaderProps> = ({
       {/* Reactor Critical/Warning Visual Alert Banner */}
       {(isCritical || isWarning) && (
         <div
-          className={`mb-2 py-1 px-3 rounded-lg text-xs font-mono font-bold flex items-center justify-between animate-pulse transition-all ${
+          className={`mb-2 py-1 px-3 rounded-lg text-xs font-mono font-bold flex flex-wrap items-center justify-between gap-2 animate-pulse transition-all ${
             isCritical
               ? 'bg-rose-600/30 border border-rose-500 text-rose-200 shadow-[0_0_15px_rgba(244,63,94,0.5)]'
               : 'bg-amber-500/25 border border-amber-500 text-amber-200 shadow-[0_0_15px_rgba(245,158,11,0.4)]'
@@ -97,9 +104,9 @@ export const TacticalHudHeader: React.FC<TacticalHudHeaderProps> = ({
         >
           <div className="flex items-center gap-2">
             {isCritical ? (
-              <AlertOctagon className="w-4 h-4 text-rose-400 animate-spin" />
+              <AlertOctagon className="w-4 h-4 text-rose-400 animate-spin shrink-0" />
             ) : (
-              <AlertTriangle className="w-4 h-4 text-amber-400 animate-bounce" />
+              <AlertTriangle className="w-4 h-4 text-amber-400 animate-bounce shrink-0" />
             )}
             <span className="tracking-wider">
               {isCritical
@@ -107,20 +114,40 @@ export const TacticalHudHeader: React.FC<TacticalHudHeaderProps> = ({
                 : `WARNING ALERT: NEURAL CORE OUTPUT AT ${reactorPower.toFixed(1)}% (BELOW 95% NOMINAL THRESHOLD)`}
             </span>
           </div>
-          {onCycleReactorPower && (
-            <button
-              type="button"
-              onClick={() => onCycleReactorPower(99.2)}
-              className={`px-2.5 py-1 rounded text-[10px] uppercase font-bold border transition-colors cursor-pointer ${
-                isCritical
-                  ? 'bg-rose-500 hover:bg-rose-400 text-slate-950 border-rose-300'
-                  : 'bg-amber-500 hover:bg-amber-400 text-slate-950 border-amber-300'
-              }`}
-              title="Restore neural core to 99.2% nominal output"
-            >
-              RESTORE CORE POWER
-            </button>
-          )}
+          
+          <div className="flex items-center gap-2">
+            {onOpenEmergencyCall && (
+              <button
+                type="button"
+                onClick={() =>
+                  onOpenEmergencyCall('incoming', {
+                    anomalyType: isCritical ? 'CRITICAL_POWER_DEFICIT' : 'THERMAL_OVERLOAD',
+                    details: `Arc Reactor Core output dropped to ${reactorPower.toFixed(1)}%. Sentinel emergency protocol triggered.`,
+                  })
+                }
+                className="px-2.5 py-1 rounded text-[10px] uppercase font-bold border transition-all cursor-pointer bg-red-600 hover:bg-red-500 text-white border-red-300 shadow-[0_0_12px_rgba(239,68,68,0.5)] flex items-center gap-1.5 active:scale-95"
+                title="Initiate J.A.R.V.I.S. Emergency Voice Call Uplink"
+              >
+                <PhoneCall className="w-3 h-3 animate-bounce" />
+                <span>CALL ME (SENTINEL)</span>
+              </button>
+            )}
+
+            {onCycleReactorPower && (
+              <button
+                type="button"
+                onClick={() => onCycleReactorPower(99.2)}
+                className={`px-2.5 py-1 rounded text-[10px] uppercase font-bold border transition-colors cursor-pointer ${
+                  isCritical
+                    ? 'bg-rose-500 hover:bg-rose-400 text-slate-950 border-rose-300'
+                    : 'bg-amber-500 hover:bg-amber-400 text-slate-950 border-amber-300'
+                }`}
+                title="Restore neural core to 99.2% nominal output"
+              >
+                RESTORE CORE POWER
+              </button>
+            )}
+          </div>
         </div>
       )}
 
@@ -430,6 +457,25 @@ export const TacticalHudHeader: React.FC<TacticalHudHeaderProps> = ({
               </div>
               <span className="hidden xl:inline font-bold">COMMS & AUTOMATION</span>
               <span className="hidden lg:inline xl:hidden font-bold">COMMS</span>
+            </button>
+          )}
+
+          {/* Emergency Voice Calling & Anomaly Sentinel Button */}
+          {onOpenEmergencyCall && (
+            <button
+              type="button"
+              onClick={() =>
+                onOpenEmergencyCall('active', {
+                  anomalyType: 'MANUAL_SOS',
+                  details: 'Manual emergency voice channel opened from tactical HUD header.',
+                })
+              }
+              className="flex items-center gap-1.5 text-xs px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg border border-red-500/70 bg-red-950/60 hover:bg-red-900/60 text-red-200 font-mono transition-all shadow-[0_0_12px_rgba(239,68,68,0.3)] cursor-pointer group"
+              title="Open J.A.R.V.I.S. Emergency Voice Uplink & Sentinel Calling Net"
+            >
+              <PhoneCall className="w-3.5 h-3.5 text-red-400 group-hover:animate-bounce" />
+              <span className="hidden xl:inline font-bold">CALL ME / SOS</span>
+              <span className="hidden lg:inline xl:hidden font-bold">SOS</span>
             </button>
           )}
 

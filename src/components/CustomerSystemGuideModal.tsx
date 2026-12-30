@@ -16,7 +16,10 @@ import {
   Globe,
   Radio,
   Sliders,
-  ExternalLink
+  ExternalLink,
+  PhoneCall,
+  AlertTriangle,
+  Phone,
 } from 'lucide-react';
 import { VoicePreset } from '../types';
 
@@ -25,7 +28,7 @@ interface CustomerSystemGuideModalProps {
   onClose: () => void;
   selectedVoice: VoicePreset;
   effectiveAccentColor?: string;
-  onLaunchModule?: (module: 'gmail' | 'whatsapp' | 'vision' | 'hardware' | 'time' | 'voice') => void;
+  onLaunchModule?: (module: 'gmail' | 'whatsapp' | 'vision' | 'hardware' | 'time' | 'voice' | 'call') => void;
 }
 
 export const CustomerSystemGuideModal: React.FC<CustomerSystemGuideModalProps> = ({
@@ -35,7 +38,7 @@ export const CustomerSystemGuideModal: React.FC<CustomerSystemGuideModalProps> =
   effectiveAccentColor = '#06b6d4',
   onLaunchModule,
 }) => {
-  const [activeTab, setActiveTab] = useState<'overview' | 'capabilities' | 'commands' | 'faq'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'capabilities' | 'commands' | 'faq' | 'calling'>('overview');
 
   if (!isOpen) return null;
 
@@ -99,6 +102,7 @@ export const CustomerSystemGuideModal: React.FC<CustomerSystemGuideModalProps> =
             { id: 'capabilities', label: '2. Core Workspace Modules' },
             { id: 'commands', label: '3. Voice Commands & Directives' },
             { id: 'faq', label: '4. Everyday Customer Benefits' },
+            { id: 'calling', label: '5. Emergency Calling Architecture' },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -459,6 +463,117 @@ export const CustomerSystemGuideModal: React.FC<CustomerSystemGuideModalProps> =
                 <p className="text-xs text-slate-300 leading-relaxed">
                   That is the <strong>Neural Voice Core</strong>. It acts as an interactive acoustic visualizer. When speaking, listening, or thinking, it animates audio frequencies in real time. You can click it at any moment to start or stop voice input.
                 </p>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 5: HOW J.A.R.V.I.S. CALLS SIR THARUN & DIRECT IN-PAGE VOICE CALLING */}
+          {activeTab === 'calling' && (
+            <div className="space-y-5 animate-in fade-in duration-200">
+              {/* Introduction Banner */}
+              <div className="p-4 rounded-xl border border-cyan-500/40 bg-slate-900/60 flex items-start gap-3.5">
+                <div className="p-2.5 rounded-lg bg-cyan-950/80 border border-cyan-500/60 text-cyan-300 shrink-0">
+                  <PhoneCall className="w-5 h-5 animate-bounce text-cyan-400" />
+                </div>
+                <div>
+                  <h4 className="font-bold text-sm font-mono text-cyan-200">
+                    J.A.R.V.I.S. Direct In-Page Voice Call & Anomaly Sentinel
+                  </h4>
+                  <p className="text-xs text-slate-300 mt-1 leading-relaxed">
+                    Voice calls operate <strong>directly inside this webpage</strong> with zero third-party tools, signups, or external plugins required. When an anomaly occurs or when you speak <em>"Jarvis, call me"</em>, an interactive audio call deck engages right here in your browser.
+                  </p>
+                </div>
+              </div>
+
+              {/* Architecture Tiers */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                {/* Tier 1 */}
+                <div className="p-3.5 rounded-xl border border-emerald-500/40 bg-slate-900/40 space-y-2">
+                  <div className="flex items-center gap-2">
+                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-500/40 font-bold">
+                      CORE • 100% IN-PAGE
+                    </span>
+                  </div>
+                  <h5 className="font-mono text-xs font-bold text-slate-200">
+                    Direct In-Page Two-Way Voice Call
+                  </h5>
+                  <p className="text-xs text-slate-400 leading-relaxed">
+                    Synthesizes realistic telephone ringing, connects you live in this browser tab, streams J.A.R.V.I.S. spoken speech, and listens to your microphone so you can issue verbal orders without leaving the page.
+                  </p>
+                </div>
+
+                {/* Tier 2 */}
+                <div className="p-3.5 rounded-xl border border-slate-800 bg-slate-900/40 space-y-2">
+                  <div className="flex items-center gap-2">
+                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-500/40 font-bold">
+                      AUTOMATION • SENTINEL
+                    </span>
+                  </div>
+                  <h5 className="font-mono text-xs font-bold text-slate-200">
+                    Autonomous Anomaly Watcher
+                  </h5>
+                  <p className="text-xs text-slate-400 leading-relaxed">
+                    Continuously monitors neural core power (&lt;90% deficit), thermal levels (&gt;75°C), and perimeter security. Automatically rings and starts an emergency call when thresholds are breached.
+                  </p>
+                </div>
+
+                {/* Tier 3 */}
+                <div className="p-3.5 rounded-xl border border-slate-800 bg-slate-900/40 space-y-2">
+                  <div className="flex items-center gap-2">
+                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-500/40 font-bold">
+                      KEYPAD • DIRECTIVES
+                    </span>
+                  </div>
+                  <h5 className="font-mono text-xs font-bold text-slate-200">
+                    In-Call Tactical Keypad
+                  </h5>
+                  <p className="text-xs text-slate-400 leading-relaxed">
+                    Execute directives during the call: press 1 to Reroute Auxiliary Power and restore reactor power to 99.4%, press 2 for Full Diagnostics, or press 3 to Stand Down the alert.
+                  </p>
+                </div>
+
+                {/* Tier 4 */}
+                <div className="p-3.5 rounded-xl border border-slate-800 bg-slate-900/40 space-y-2">
+                  <div className="flex items-center gap-2">
+                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-rose-950 text-rose-300 border border-rose-500/40 font-bold">
+                      CAPTAIN DHONI • PERSONA
+                    </span>
+                  </div>
+                  <h5 className="font-mono text-xs font-bold text-slate-200">
+                    Multi-Voice Personas (Dhoni, J.A.R.V.I.S., F.R.I.D.A.Y.)
+                  </h5>
+                  <p className="text-xs text-slate-400 leading-relaxed">
+                    Voice calls adapt seamlessly to your active persona, including Captain Cool D.H.O.N.I. for calm high-pressure tactical finishing and strategic problem solving.
+                  </p>
+                </div>
+              </div>
+
+              {/* Quick Actions & In-Page Testing */}
+              <div className="p-4 rounded-xl border border-cyan-500/30 bg-slate-900/60 space-y-3">
+                <div className="flex items-center justify-between">
+                  <h5 className="font-mono text-xs font-bold text-cyan-300 uppercase flex items-center gap-2">
+                    <Radio className="w-4 h-4 text-cyan-400 animate-pulse" />
+                    How In-Page Voice Calls Work:
+                  </h5>
+                  {onLaunchModule && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onClose();
+                        onLaunchModule('call');
+                      }}
+                      className="px-3.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white font-mono text-xs font-bold flex items-center gap-1.5 transition-all shadow-md cursor-pointer active:scale-95"
+                    >
+                      <PhoneCall className="w-3.5 h-3.5" />
+                      Test In-Page Call Now
+                    </button>
+                  )}
+                </div>
+                <ol className="text-xs text-slate-300 space-y-1.5 list-decimal list-inside font-sans leading-relaxed">
+                  <li>Say <em>"Jarvis, call me"</em> or click the red <strong>CALL ME / SOS</strong> button in the top HUD toolbar.</li>
+                  <li>J.A.R.V.I.S. will ring with synthesized dual-tone frequencies directly through your device speakers.</li>
+                  <li>Click <strong>Answer Call in this Page</strong> to talk with J.A.R.V.I.S. live, issue verbal directives into your microphone, or use the keypad to restore reactor power.</li>
+                </ol>
               </div>
             </div>
           )}

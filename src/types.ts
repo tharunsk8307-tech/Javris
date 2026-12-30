@@ -19,11 +19,26 @@ export interface ChatMessage {
       | 'tactical_time'
       | 'tactical_location'
       | 'gmail_automation'
-      | 'whatsapp_automation';
+      | 'whatsapp_automation'
+      | 'emergency_call'
+      | 'navigate_page';
     url?: string;
     title: string;
-    category: 'video' | 'music' | 'website' | 'search' | 'system' | 'camera_3d' | 'time' | 'location' | 'gmail' | 'whatsapp';
+    category:
+      | 'video'
+      | 'music'
+      | 'website'
+      | 'search'
+      | 'system'
+      | 'camera_3d'
+      | 'time'
+      | 'location'
+      | 'gmail'
+      | 'whatsapp'
+      | 'emergency'
+      | 'module';
     query?: string;
+    targetPage?: 'automation' | 'vision' | 'coding' | 'knowledge';
     systemAction?: 'shutdown' | 'restart' | 'sleep' | 'battery' | 'fullscreen' | 'wakelock';
     osCommands?: {
       windows: string;
@@ -31,6 +46,12 @@ export interface ChatMessage {
       linux: string;
     };
     description?: string;
+    emergencyCallDetails?: {
+      phoneNumber: string;
+      contactName: string;
+      anomalyType: string;
+      message: string;
+    };
     emailDetails?: {
       to?: string;
       subject?: string;
@@ -198,16 +219,16 @@ export const JARVIS_VOICE_PRESETS: VoicePreset[] = [
   },
   {
     id: 'fenrir',
-    name: 'Fenrir (Rapid-Action V.A.N.G.U.A.R.D.)',
-    aiPersonaName: 'V.A.N.G.U.A.R.D.',
-    tagline: 'Fast-Response Strategic Advisor',
+    name: 'Dhoni (Captain Cool D.H.O.N.I.)',
+    aiPersonaName: 'D.H.O.N.I.',
+    tagline: 'Calm Strategic Finisher & Tactical Leader',
     voiceCode: 'Fenrir',
-    description: 'Dynamic, sharp, and focused executive advisory voice engineered for rapid decision making and instant problem solving.',
-    style: 'Focused, energetic, strategic advisory persona',
+    description: 'Calm, composed, unshakeable strategic leader voice engineered for high-pressure decision making, tactical mastery, and instant problem solving.',
+    style: 'Calm, composed, decisive strategic leader persona',
     theme: 'rose',
     accentHex: '#f43f5e',
-    greeting: "Vanguard protocol initialized. Strategic subroutines ready. Ready for your directives.",
-    systemPromptAddon: "You are V.A.N.G.U.A.R.D., an energetic, razor-sharp strategic advisor AI. Punchy, swift, clear, and actionable.",
+    greeting: "Captain Dhoni protocol initialized. Composed under pressure, strategic subroutines ready. What is the game plan today, Sir?",
+    systemPromptAddon: "You are D.H.O.N.I. (Digital Holistic Operations & Network Intelligence), inspired by the calm, legendary tactical mindset of Captain Cool MS Dhoni. Composed under pressure, laser-focused, razor-sharp, strategic, and decisive.",
   },
   {
     id: 'zephyr',
@@ -294,9 +315,135 @@ export const QUICK_DIRECTIVES = [
     prompt: "Jarvis, open youtube.com",
     choice: 'fast' as ModelSpeedChoice,
   },
+];
+
+export type JarvisPage =
+  | 'dashboard'
+  | 'voice'
+  | 'chat'
+  | 'automation'
+  | 'vision'
+  | 'coding'
+  | 'smarthome'
+  | 'knowledge'
+  | 'security'
+  | 'multiagent'
+  | 'memory'
+  | 'settings'
+  | 'auth';
+
+export interface PageNavigationItem {
+  id: JarvisPage;
+  label: string;
+  shortLabel: string;
+  description: string;
+  shortcut: string;
+  category: 'core' | 'intelligence' | 'operations' | 'system';
+}
+
+export const JARVIS_PAGES: PageNavigationItem[] = [
   {
-    label: "Initiate diagnostics",
-    prompt: "Run a full system diagnostics check on power reserves and subroutines.",
-    choice: 'fast' as ModelSpeedChoice,
+    id: 'dashboard',
+    label: 'JARVIS Main Dashboard',
+    shortLabel: 'Dashboard',
+    description: 'Central Arc Reactor core, real-time waveform, system metrics, and quick directives',
+    shortcut: '1',
+    category: 'core',
+  },
+  {
+    id: 'voice',
+    label: 'AI Voice Assistant',
+    shortLabel: 'Voice',
+    description: 'Direct in-page calling, Dhoni / Jarvis personas, wake-word detection, multilingual TTS',
+    shortcut: '2',
+    category: 'intelligence',
+  },
+  {
+    id: 'chat',
+    label: 'AI Chat Intelligence',
+    shortLabel: 'Chat',
+    description: 'Multi-turn context-aware chat, multi-modal reasoning, and directive history',
+    shortcut: '3',
+    category: 'intelligence',
+  },
+  {
+    id: 'automation',
+    label: 'Computer Automation',
+    shortLabel: 'Automation',
+    description: 'Desktop apps, terminal executor, Python sandbox, file organizer, and hardware meters',
+    shortcut: '4',
+    category: 'operations',
+  },
+  {
+    id: 'vision',
+    label: 'Vision Intelligence',
+    shortLabel: 'Vision',
+    description: 'Optical camera feed, biometric face scan, hand gestures, OCR, and 3D hologram mesh',
+    shortcut: '5',
+    category: 'intelligence',
+  },
+  {
+    id: 'coding',
+    label: 'AI Coding Assistant',
+    shortLabel: 'Coding',
+    description: 'Multi-language code generator, syntax analyzer, sandbox execution, and project scaffolder',
+    shortcut: '6',
+    category: 'intelligence',
+  },
+  {
+    id: 'smarthome',
+    label: 'Smart Home Automation',
+    shortLabel: 'Smart Home',
+    description: 'Smart lights, AC climate, smart TV, security locks, and MQTT / Home Assistant telemetry',
+    shortcut: '7',
+    category: 'operations',
+  },
+  {
+    id: 'knowledge',
+    label: 'Knowledge & Research',
+    shortLabel: 'Research',
+    description: 'Document QA (PDF/DOCX/TXT), technical research synthesis, RAG vectors, and citations',
+    shortcut: '8',
+    category: 'intelligence',
+  },
+  {
+    id: 'security',
+    label: 'Security Monitoring',
+    shortLabel: 'Security',
+    description: 'CCTV surveillance grid, unauthorized face alerts, access logs, and emergency lockdown',
+    shortcut: '9',
+    category: 'operations',
+  },
+  {
+    id: 'multiagent',
+    label: 'Multi-Agent Control',
+    shortLabel: 'Agents',
+    description: 'Orchestrator, Sentinel, Coder, Vision Scout, and Automation Bot coordination',
+    shortcut: '0',
+    category: 'intelligence',
+  },
+  {
+    id: 'memory',
+    label: 'Memory Management',
+    shortLabel: 'Memory',
+    description: 'Episodic memory timeline, long-term user preferences, and Firestore recall store',
+    shortcut: 'M',
+    category: 'core',
+  },
+  {
+    id: 'settings',
+    label: 'Settings & Permissions',
+    shortLabel: 'Settings',
+    description: 'Hardware permissions (mic/camera/GPS), model speeds, Dhoni theme, and phone numbers',
+    shortcut: 'S',
+    category: 'system',
+  },
+  {
+    id: 'auth',
+    label: 'Login & Registration',
+    shortLabel: 'Account',
+    description: 'Level 7 clearance authentication, Google Workspace OAuth, and user identity profile',
+    shortcut: 'A',
+    category: 'system',
   },
 ];

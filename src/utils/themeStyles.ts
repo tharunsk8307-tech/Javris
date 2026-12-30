@@ -47,10 +47,10 @@ export const TACTICAL_COLOR_SWATCHES: TacticalColorSwatch[] = [
   },
   {
     id: 'reactor-crimson',
-    name: 'Vanguard Crimson',
+    name: 'Dhoni Crimson',
     hex: '#f43f5e',
-    codeName: 'V.A.N.G.U.A.R.D.',
-    description: 'Emergency combat protocol overdrive crimson',
+    codeName: 'D.H.O.N.I.',
+    description: 'Calm tactical captain leadership and strategic overdrive crimson',
   },
   {
     id: 'quantum-violet',
